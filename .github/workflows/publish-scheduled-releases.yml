@@ -1,0 +1,76 @@
+# Publishes two prepared draft releases at a fixed time, without needing a PC to be on.
+# GitHub may start scheduled runs late, so several runs start early and wait. Running twice is harmless.
+name: Publish scheduled releases
+
+on:
+  schedule: # UTC
+    - cron: '7 13 31 12 *'
+    - cron: '37 14 31 12 *'
+    - cron: '7 16 31 12 *'
+    - cron: '37 17 31 12 *'
+    - cron: '47 18 31 12 *'
+  workflow_dispatch: # By hand: before the time it only checks, afterwards it publishes.
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PUBLISH_AT: '2026-12-31T18:30:00Z'
+      STOP_AFTER: '2027-01-03T00:00:00Z'
+      # SHA-256 of each file, and whether its release becomes "Latest".
+      FILES: |
+        17fe0ebd45eb26a68b26c9f4de3ee00807381a39b897d319df2a0ccc83754952 true
+        482acb28565fc56413487f96984ec4123c81b73354bf271b9ebed1043acd4be6 false
+    steps:
+      - name: Check, wait and publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          at=$(date -d "$PUBLISH_AT" +%s)
+          if (( $(date +%s) > $(date -d "$STOP_AFTER" +%s) )); then echo 'Nothing scheduled.'; exit 0; fi
+
+          # The id and draft state of the one release that holds exactly this file.
+          find_release() {
+            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -r --arg digest "sha256:$1" \
+              '[.[] | select((.assets | length) == 1 and .assets[0].digest == $digest)] | if length == 1 then "\(.[0].id) \(.[0].draft)" else empty end'
+          }
+
+          ready=0
+          while read -r sha latest; do
+            [[ -n "$sha" ]] || continue
+            [[ -n "$(find_release "$sha")" ]] && ready=$((ready + 1))
+          done <<< "$FILES"
+          echo "Prepared files found: $ready of 2"
+
+          if (( $(date +%s) < at )); then
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+              (( ready == 2 )) || exit 1
+              echo 'Check passed. It is too early to publish.'
+              exit 0
+            fi
+            while (( (left = at - $(date +%s)) > 0 )); do sleep $(( left < 300 ? left : 300 )); done
+            sleep 2
+          fi
+          # Last guard before anything becomes public.
+          (( $(date +%s) >= at )) || exit 1
+
+          failed=0
+          while read -r sha latest; do
+            [[ -n "$sha" ]] || continue
+            done_=false
+            for attempt in 1 2 3 4 5 6 7 8; do
+              if found=$(find_release "$sha") && [[ -n "$found" ]]; then
+                read -r id draft <<< "$found"
+                if [[ "$draft" == false ]]; then done_=true; break; fi
+                gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F draft=false -f make_latest="$latest" --silent || true
+              fi
+              sleep 10
+            done
+            [[ "$done_" == true ]] || failed=1
+          done <<< "$FILES"
+          exit "$failed"
