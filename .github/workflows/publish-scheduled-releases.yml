@@ -25,7 +25,7 @@ jobs:
       # SHA-256 of each file, and whether its release becomes "Latest".
       FILES: |
         17fe0ebd45eb26a68b26c9f4de3ee00807381a39b897d319df2a0ccc83754952 true
-        482acb28565fc56413487f96984ec4123c81b73354bf271b9ebed1043acd4be6 false
+        64daf92a60a3e71a2fd6c1ada741030dc3558d05bf5e850094b7b97caa161304 false
     steps:
       - name: Check, wait and publish
         shell: bash
