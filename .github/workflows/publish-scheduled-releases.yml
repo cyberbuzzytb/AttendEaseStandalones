@@ -24,7 +24,7 @@ jobs:
       STOP_AFTER: '2027-01-03T00:00:00Z'
       # SHA-256 of each file, and whether its release becomes "Latest".
       FILES: |
-        17fe0ebd45eb26a68b26c9f4de3ee00807381a39b897d319df2a0ccc83754952 true
+        51b57fde9cff8867854f3b79fe8b3fc942e94941d7325984afe3adba4541e7b3 true
         64daf92a60a3e71a2fd6c1ada741030dc3558d05bf5e850094b7b97caa161304 false
     steps:
       - name: Check, wait and publish
