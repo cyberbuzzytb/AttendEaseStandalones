@@ -1,6 +1,6 @@
 {
   "board": "AttendEase-RFID-ESP32-1",
-  "version": "2.3.0",
-  "size": 1399976,
-  "notes": "Update from the admin page, and updates download by themselves."
+  "version": "2.3.1",
+  "size": 1402056,
+  "notes": "Set the screen's brightness and minimum brightness, both much darker than before."
 }
