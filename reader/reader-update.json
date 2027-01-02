@@ -1,6 +1,6 @@
 {
   "board": "AttendEase-RFID-ESP32-1",
-  "version": "2.3.0",
-  "size": 1399976,
-  "notes": "Update from the admin page, and updates download by themselves."
+  "version": "2.3.2",
+  "size": 1402248,
+  "notes": "Set the brightness and minimum brightness. Update now no longer waits for a phone that is only connected."
 }
